@@ -17,6 +17,7 @@ from typing import Any
 import yaml
 
 from app.adapters.base import PrinterAdapter
+from app.adapters.bambu import BambuAdapter
 from app.adapters.fake import FakeAdapter
 from app.adapters.moonraker import MoonrakerAdapter
 from app.adapters.sdcp import SdcpAdapter
@@ -28,6 +29,7 @@ ADAPTER_TYPES: dict[str, type[PrinterAdapter]] = {
     "fake": FakeAdapter,
     "moonraker": MoonrakerAdapter,
     "sdcp": SdcpAdapter,
+    "bambu": BambuAdapter,
 }
 
 _ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
