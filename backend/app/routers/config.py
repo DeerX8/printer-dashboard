@@ -34,10 +34,12 @@ def _validate(cfg: dict) -> None:
 
 
 async def _prepare(body: dict, *, existing: dict | None = None) -> dict:
-    """Build a clean config dict from the request body: drop camera_url (handled
-    separately), keep existing secrets when the form sent a redacted/empty value,
-    and register a UI-supplied camera with go2rtc."""
-    cfg = {k: v for k, v in body.items() if k != "camera_url"}
+    """Build a clean config dict from the request body: start from the existing
+    config (on edit) so untouched fields persist, keep existing secrets when the
+    form sent a redacted/empty value, and register a UI-supplied camera with
+    go2rtc (persisting camera_url so it survives a go2rtc restart)."""
+    cfg = dict(existing or {})
+    cfg.update({k: v for k, v in body.items() if k != "camera_url"})
     if existing:
         for key in SECRET_KEYS:
             if cfg.get(key) in (None, "", "***") and existing.get(key):
@@ -50,6 +52,7 @@ async def _prepare(body: dict, *, existing: dict | None = None) -> dict:
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"camera registration failed: {exc}")
         cfg["camera_stream"] = cfg["id"]
+        cfg["camera_url"] = camera_url  # persisted so we can re-register on restart
     return cfg
 
 

@@ -1,0 +1,32 @@
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - .env
+    environment:
+      GO2RTC_API: http://go2rtc:1984/go2rtc/api
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./data:/app/data
+    restart: unless-stopped
+
+  go2rtc:
+    image: alexxit/go2rtc
+    volumes:
+      - ./go2rtc.yaml:/config/go2rtc.yaml:ro
+    ports:
+      # WebRTC media (browser <-> go2rtc, direct). Must match go2rtc.yaml candidates.
+      - "8555:8555/tcp"
+      - "8555:8555/udp"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      - go2rtc
+    restart: unless-stopped

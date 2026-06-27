@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from app import registry
+from app.camera import register_camera
 from app.config import build_adapter, load_printer_configs
 from app.db import init_db
 from app.hub import Hub
@@ -37,6 +38,13 @@ async def lifespan(app: FastAPI):
     # of truth the Settings UI manages.
     await registry.seed_from_config(load_printer_configs())
     for cfg in await registry.list_registry():
+        # Re-register any UI-attached camera so dynamic go2rtc streams survive a
+        # restart (built-in cameras live in go2rtc.yaml and need no re-add).
+        if cfg.get("camera_url"):
+            try:
+                await register_camera(cfg["id"], cfg["camera_url"])
+            except Exception:
+                log.warning("could not re-register camera for %s", cfg.get("id"))
         adapter = build_adapter(cfg)
         if adapter is not None:
             manager.add_adapter(adapter, ptype=cfg.get("type", ""))

@@ -33,6 +33,22 @@ Browser ── REST + WebSocket ──> FastAPI backend ──> PrinterAdapter (
 Python 3.12+ · FastAPI · SQLModel (SQLite) · httpx · websockets ·
 React 18 · Vite · TypeScript. Camera: go2rtc. Deploy: Docker Compose + Caddy.
 
+## Deploy (production)
+
+On the host (Debian; e.g. a Proxmox LXC that can reach the printers' LAN):
+
+```bash
+git clone <repo-url> /opt/printer-fleet && cd /opt/printer-fleet
+./scripts/install.sh     # installs Docker, builds the images, starts everything
+```
+
+Then open `http://<host>/`. Update later with `./scripts/update.sh` (git pull +
+rebuild). The stack (`docker-compose.yml`) is three services — `backend`
+(FastAPI), `go2rtc` (camera gateway), and `web` (Caddy: serves the dashboard and
+reverse-proxies `/api`, `/ws`, `/go2rtc`) — all `restart: unless-stopped`, so it
+comes back after a reboot. Printers and cameras can also be managed from the
+in-app **Settings** (gear icon) without editing files.
+
 ## Run (development)
 
 The backend runs on a Debian LXC; the frontend dev server too. Source is edited
@@ -88,11 +104,12 @@ cd backend && .venv/bin/python -m pytest
 ## Build order / status
 
 1. ✅ Skeleton + MoonrakerAdapter (Neptune 4 Max) + live dashboard
-2. ⬜ go2rtc camera streams
-3. ⬜ Centauri Carbon ×2 (SDCP)
-4. ⬜ Bambu P2S (MQTT) + RTSPS camera
-5. ⬜ Anycubic Kobra 3 (LAN MQTT, camera-only fallback)
-6. ⬜ Docker Compose + Caddy, deploy to the LXC
+2. ✅ go2rtc camera streams
+3. ✅ Centauri Carbon ×2 (SDCP) + MJPEG cameras
+4. ✅ Bambu P2S (MQTT) — adapter built; live test pending LAN mode
+5. ⬜ Anycubic Kobra 3 (LAN MQTT / Rinkhals) — researched, postponed
+6. ✅ Docker Compose + Caddy deployment
+- ✅ **Settings UI** — add/edit/remove printers & attach cameras from the browser
 
 ## Project agents
 

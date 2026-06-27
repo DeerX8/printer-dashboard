@@ -2,7 +2,6 @@
 .env
 config.yaml
 go2rtc.yaml
-Caddyfile
 
 # --- runtime data ---
 data/

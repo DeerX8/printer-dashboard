@@ -1,0 +1,13 @@
+.git
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/.pytest_cache
+**/node_modules
+**/dist
+**/.vite
+data/
+*.sqlite*
+*.db*
+.dev/
+.DS_Store
