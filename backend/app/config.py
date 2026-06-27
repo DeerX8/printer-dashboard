@@ -19,6 +19,7 @@ import yaml
 from app.adapters.base import PrinterAdapter
 from app.adapters.fake import FakeAdapter
 from app.adapters.moonraker import MoonrakerAdapter
+from app.adapters.sdcp import SdcpAdapter
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ log = logging.getLogger(__name__)
 ADAPTER_TYPES: dict[str, type[PrinterAdapter]] = {
     "fake": FakeAdapter,
     "moonraker": MoonrakerAdapter,
+    "sdcp": SdcpAdapter,
 }
 
 _ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
