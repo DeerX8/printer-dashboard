@@ -25,5 +25,8 @@ node_modules/
 dist/
 .vite/
 
+# --- dev scratch (go2rtc test config, captured frames, binaries) ---
+.dev/
+
 # --- misc ---
 .DS_Store

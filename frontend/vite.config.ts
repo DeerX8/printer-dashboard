@@ -12,6 +12,8 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
       '/ws': { target: 'ws://127.0.0.1:8000', ws: true },
+      // go2rtc (camera) — same path serves its HTTP assets/API and the WS signaling.
+      '/go2rtc': { target: 'http://127.0.0.1:1984', changeOrigin: true, ws: true },
     },
   },
 })

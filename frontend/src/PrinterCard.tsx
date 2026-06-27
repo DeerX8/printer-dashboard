@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CameraView } from './CameraView'
 import type { ControlAction, PrinterStatus } from './types'
 
 const STATE_LABEL: Record<PrinterStatus['state'], string> = {
@@ -77,9 +78,9 @@ export function PrinterCard({
         </span>
       </header>
 
-      <div className="cam" data-active={status.state === 'printing'}>
+      <div className="cam" data-active={!status.camera_stream && status.state === 'printing'}>
         {status.camera_stream ? (
-          <span className="cam__note">{status.camera_stream}</span>
+          <CameraView stream={status.camera_stream} />
         ) : (
           <span className="cam__placeholder">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>

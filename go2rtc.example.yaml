@@ -1,0 +1,21 @@
+# Copy to go2rtc.yaml (gitignored) and fill in real camera URLs.
+# go2rtc converts RTSP/RTSPS/MJPEG sources to browser-playable WebRTC/MSE.
+streams:
+  # UniFi Protect: use rtspx:// (NOT rtsps://) and DROP any ?enableSrtp suffix.
+  neptune4: rtspx://<UNIFI_HOST>:7441/<CAMERA_TOKEN>
+
+  # Bambu P2S built-in camera (RTSPS, LAN Only Liveview enabled):
+  # bambu_p2s: rtsps://bblp:<ACCESS_CODE>@<PRINTER_IP>:322/streaming/live/1
+
+  # Elegoo Centauri MJPEG (ffmpeg transcodes it to H264 for WebRTC/MSE):
+  # centauri_1: ffmpeg:http://<CENTAURI_IP>:3031/video#video=h264
+
+api:
+  listen: ":1984"
+  base_path: "/go2rtc"   # served behind the dashboard at /go2rtc/* (vite/Caddy)
+  origin: "*"
+
+webrtc:
+  listen: ":8555"
+  candidates:
+    - <HOST_LAN_IP>:8555  # the LAN IP browsers reach this host on
