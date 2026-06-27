@@ -112,6 +112,8 @@ class BaseAdapter:
         self.printer_id = printer_id
         self.name = name
         self._client: httpx.AsyncClient | None = None
+        # go2rtc stream name; subclasses set this from their camera_stream config.
+        self._camera: str | None = None
 
     # -- shared helpers -----------------------------------------------------
 
@@ -129,14 +131,18 @@ class BaseAdapter:
             )
 
     def offline_status(self, message: str | None = None) -> PrinterStatus:
-        """Canonical OFFLINE status, used by adapters and the supervisor."""
+        """Canonical OFFLINE status, used by adapters and the supervisor.
+
+        Keeps ``camera_stream`` so an independent (e.g. UniFi) feed still shows
+        even when the printer's control connection is down.
+        """
         return PrinterStatus(
             printer_id=self.printer_id,
             name=self.name,
             state=PrinterState.OFFLINE,
             capabilities=self.capabilities,
             message=message,
-            camera_stream=None,
+            camera_stream=self._camera,
         )
 
     # -- default control: camera-only adapters can keep these as-is ---------

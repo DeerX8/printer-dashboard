@@ -12,10 +12,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+from app import registry
 from app.config import build_adapter, load_printer_configs
 from app.db import init_db
 from app.hub import Hub
 from app.manager import PrinterManager
+from app.routers import config as config_router
 from app.routers import printers as printers_router
 
 logging.basicConfig(
@@ -31,12 +33,14 @@ async def lifespan(app: FastAPI):
     hub = Hub()
     manager = PrinterManager(hub)
 
-    for cfg in load_printer_configs():
+    # config.yaml seeds the DB registry on first run; the DB is then the source
+    # of truth the Settings UI manages.
+    await registry.seed_from_config(load_printer_configs())
+    for cfg in await registry.list_registry():
         adapter = build_adapter(cfg)
         if adapter is not None:
             manager.add_adapter(adapter, ptype=cfg.get("type", ""))
             log.info("registered printer %s (%s)", adapter.printer_id, cfg.get("type"))
-    await manager.persist_registry()
     manager.start()
 
     app.state.hub = hub
@@ -51,6 +55,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Printer Fleet Dashboard", version="0.1.0", lifespan=lifespan)
 app.include_router(printers_router.router)
+app.include_router(config_router.router)
 
 
 @app.get("/api/health")

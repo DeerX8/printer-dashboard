@@ -28,6 +28,12 @@ export function useFleet() {
           setPrinters(Object.fromEntries(msg.printers.map((p) => [p.printer_id, p])))
         } else if (msg.type === 'update') {
           setPrinters((prev) => ({ ...prev, [msg.printer.printer_id]: msg.printer }))
+        } else if (msg.type === 'remove') {
+          setPrinters((prev) => {
+            const next = { ...prev }
+            delete next[msg.printer_id]
+            return next
+          })
         }
       }
       ws.onclose = () => {

@@ -23,3 +23,4 @@ export interface PrinterStatus {
 export type WsMessage =
   | { type: 'snapshot'; printers: PrinterStatus[] }
   | { type: 'update'; printer: PrinterStatus }
+  | { type: 'remove'; printer_id: string }

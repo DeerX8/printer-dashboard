@@ -6,6 +6,7 @@ Responsibilities:
   * keep an in-memory ``dict[printer_id, PrinterStatus]`` as the source of truth
     for reads (the dashboard never waits on the DB);
   * broadcast a status over the WebSocket hub ONLY when it meaningfully changes;
+  * add/remove printers AT RUNTIME (driven by the Settings UI), not just at boot;
   * route control actions (pause/resume/stop) to the right adapter and append an
     audit row to the DB.
 """
@@ -18,7 +19,7 @@ import logging
 from app.adapters.base import PrinterAdapter
 from app.db import async_session
 from app.hub import Hub
-from app.models import Printer, PrinterEvent, PrinterState, PrinterStatus
+from app.models import PrinterEvent, PrinterState, PrinterStatus
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ class PrinterManager:
         self._adapters: dict[str, PrinterAdapter] = {}
         self._types: dict[str, str] = {}
         self._state: dict[str, PrinterStatus] = {}
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks: dict[str, asyncio.Task[None]] = {}
 
     # -- registration -------------------------------------------------------
 
@@ -50,38 +51,61 @@ class PrinterManager:
             capabilities=adapter.capabilities,
         )
 
-    async def persist_registry(self) -> None:
-        """Upsert a registry row per printer so the audit log's foreign key is
-        satisfiable and phase-2 features have a table to build on."""
-        try:
-            async with async_session() as session:
-                for pid, adapter in self._adapters.items():
-                    if await session.get(Printer, pid) is None:
-                        session.add(
-                            Printer(id=pid, name=adapter.name, type=self._types.get(pid, ""))
-                        )
-                await session.commit()
-        except Exception:  # pragma: no cover - registry persistence is best-effort
-            log.exception("failed to persist printer registry")
+    def _spawn(self, adapter: PrinterAdapter) -> None:
+        pid = adapter.printer_id
+        task = asyncio.create_task(self._supervise(adapter), name=f"supervise:{pid}")
+        self._tasks[pid] = task
+
+        def _done(t: asyncio.Task, pid: str = pid) -> None:
+            if self._tasks.get(pid) is t:
+                self._tasks.pop(pid, None)
+
+        task.add_done_callback(_done)
 
     def start(self) -> None:
-        """Launch one supervisor task per adapter. Call inside a running loop."""
+        """Launch a supervisor task per registered adapter not already running."""
         for adapter in self._adapters.values():
-            task = asyncio.create_task(
-                self._supervise(adapter), name=f"supervise:{adapter.printer_id}"
-            )
-            self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
+            if adapter.printer_id not in self._tasks:
+                self._spawn(adapter)
 
     async def shutdown(self) -> None:
-        for task in list(self._tasks):
+        for task in list(self._tasks.values()):
             task.cancel()
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await asyncio.gather(*self._tasks.values(), return_exceptions=True)
         for adapter in self._adapters.values():
             try:
                 await adapter.aclose()
             except Exception:  # pragma: no cover - best-effort cleanup
                 log.exception("error closing adapter %s", adapter.printer_id)
+
+    # -- runtime CRUD (Settings UI) ----------------------------------------
+
+    def has_printer(self, printer_id: str) -> bool:
+        return printer_id in self._adapters
+
+    async def add_printer(self, adapter: PrinterAdapter, ptype: str = "") -> None:
+        """Add a printer while the app is running and start streaming it."""
+        self.add_adapter(adapter, ptype)
+        self._spawn(adapter)
+        self._broadcast(self._state[adapter.printer_id])
+        log.info("printer %s added at runtime", adapter.printer_id)
+
+    async def remove_printer(self, printer_id: str) -> None:
+        """Stop and remove a printer while the app is running."""
+        task = self._tasks.pop(printer_id, None)
+        if task is not None:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        adapter = self._adapters.pop(printer_id, None)
+        self._state.pop(printer_id, None)
+        self._types.pop(printer_id, None)
+        if adapter is not None:
+            try:
+                await adapter.aclose()
+            except Exception:  # pragma: no cover - best-effort cleanup
+                log.exception("error closing adapter %s", printer_id)
+        self.hub.broadcast({"type": "remove", "printer_id": printer_id})
+        log.info("printer %s removed at runtime", printer_id)
 
     # -- the never-crash supervisor ----------------------------------------
 
@@ -95,16 +119,13 @@ class PrinterManager:
                 async for status in adapter.stream():
                     self._update(status)
             except asyncio.CancelledError:
-                raise  # let shutdown unwind us
+                raise  # let shutdown / remove unwind us
             except Exception:
                 log.exception("adapter %s stream failed; marking OFFLINE", pid)
             else:
                 log.warning("adapter %s stream ended; will restart", pid)
 
-            # Reached on error OR clean end: show OFFLINE and retry with backoff.
             self._update(adapter.offline_status("connection lost"))
-            # Reset backoff only if the connection was stable for a while — a
-            # printer that flaps after one status must not pin backoff at base.
             if loop.time() - started >= _STABLE_SECS:
                 backoff = _BACKOFF_BASE
             await asyncio.sleep(backoff)
@@ -112,12 +133,15 @@ class PrinterManager:
 
     # -- state store + push-on-change --------------------------------------
 
+    def _broadcast(self, status: PrinterStatus) -> None:
+        self.hub.broadcast({"type": "update", "printer": status.model_dump(mode="json")})
+
     def _update(self, status: PrinterStatus) -> None:
         prev = self._state.get(status.printer_id)
         if not status.changed_from(prev):
             return
         self._state[status.printer_id] = status
-        self.hub.broadcast({"type": "update", "printer": status.model_dump(mode="json")})
+        self._broadcast(status)
 
     # -- reads (in-memory, no DB round-trip) -------------------------------
 
@@ -132,9 +156,6 @@ class PrinterManager:
         return [s.model_dump(mode="json") for s in self._state.values()]
 
     # -- control -----------------------------------------------------------
-
-    def has_printer(self, printer_id: str) -> bool:
-        return printer_id in self._adapters
 
     async def control(self, printer_id: str, action: str) -> None:
         """Run a control action ('pause'|'resume'|'stop') on a printer.
@@ -152,8 +173,7 @@ class PrinterManager:
         await self._record_event(printer_id, action, {})
 
     async def _record_event(self, printer_id: str, event_type: str, payload: dict) -> None:
-        """Append-only audit write on its own short-lived session (never the
-        request-scoped one). Best-effort: a DB hiccup must not fail the action."""
+        """Append-only audit write on its own short-lived session. Best-effort."""
         try:
             async with async_session() as session:
                 session.add(

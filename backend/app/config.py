@@ -32,6 +32,30 @@ ADAPTER_TYPES: dict[str, type[PrinterAdapter]] = {
     "bambu": BambuAdapter,
 }
 
+# Per-type field descriptors driving the Settings UI add/edit form.
+ADAPTER_TYPE_FIELDS: dict[str, dict] = {
+    "moonraker": {
+        "label": "Klipper / Moonraker",
+        "fields": [
+            {"key": "host", "label": "Host / IP", "required": True},
+            {"key": "port", "label": "Port", "type": "number", "default": 7125},
+        ],
+    },
+    "sdcp": {
+        "label": "Elegoo Centauri (SDCP)",
+        "fields": [{"key": "host", "label": "Host / IP", "required": True}],
+    },
+    "bambu": {
+        "label": "Bambu Lab (MQTT)",
+        "fields": [
+            {"key": "host", "label": "Host / IP", "required": True},
+            {"key": "serial", "label": "Serial", "required": True},
+            {"key": "access_code", "label": "Access code", "required": True, "secret": True},
+        ],
+    },
+    "fake": {"label": "Demo (simulated)", "fields": []},
+}
+
 _ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 

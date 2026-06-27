@@ -128,3 +128,22 @@ async def test_fake_state_conflict_when_idle():
     adapter._state = PrinterState.IDLE
     with pytest.raises(StateConflictError):
         await adapter.pause()
+
+
+async def test_runtime_add_and_remove():
+    hub = RecordingHub()
+    mgr = PrinterManager(hub)
+    mgr.start()  # start with no printers
+    try:
+        await mgr.add_printer(FakeAdapter("rt", "Runtime", duration=10, tick=0.01), ptype="fake")
+        assert mgr.has_printer("rt")
+        await _wait_for(lambda: mgr.get_status("rt").state == PrinterState.PRINTING)
+
+        await mgr.remove_printer("rt")
+        assert not mgr.has_printer("rt")
+        assert mgr.get_status("rt") is None
+        assert any(
+            m.get("type") == "remove" and m.get("printer_id") == "rt" for m in hub.messages
+        )
+    finally:
+        await mgr.shutdown()
