@@ -1,0 +1,547 @@
+/* Printer Fleet — "control room / telemetry" theme.
+   Display: Space Grotesk · Body: IBM Plex Sans · Data: IBM Plex Mono. */
+
+:root {
+  --bg: #12151b;
+  --bg-2: #161a21;
+  --surface: #1a1f27;
+  --surface-2: #20262f;
+  --line: #2a313c;
+  --line-soft: #232a33;
+
+  --ink: #e8ecf2;
+  --muted: #8b94a3;
+  --faint: #5c6573;
+
+  --heat: #ff8a3d; /* molten filament accent — used sparingly */
+
+  --printing: #38d39a;
+  --paused: #f5b13d;
+  --error: #ff6b6b;
+  --idle: #93a0b3;
+  --offline: #5c6573;
+
+  --radius: 14px;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  /* faint horizontal strata — a nod to printed layers */
+  background-image: linear-gradient(var(--bg-2) 1px, transparent 1px);
+  background-size: 100% 7px;
+  background-attachment: fixed;
+  background-blend-mode: soft-light;
+}
+
+.app {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand__logo rect {
+  fill: var(--faint);
+}
+
+.brand__logo-top {
+  fill: var(--heat);
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.brand__sub {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.stat__value {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stat[data-tone='printing'] .stat__value {
+  color: var(--printing);
+}
+.stat[data-tone='paused'] .stat__value {
+  color: var(--paused);
+}
+.stat[data-tone='offline'] .stat__value {
+  color: var(--offline);
+}
+
+.stat__label {
+  margin-top: 6px;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.live__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--offline);
+}
+
+.live--up {
+  color: var(--printing);
+}
+.live--up .live__dot {
+  background: var(--printing);
+  box-shadow: 0 0 8px var(--printing);
+  animation: blink 2s ease-in-out infinite;
+}
+.live--down {
+  color: var(--paused);
+}
+.live--down .live__dot {
+  background: var(--paused);
+}
+
+/* ---------- grid ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 18px;
+}
+
+/* ---------- card ---------- */
+.card {
+  --accent: var(--idle);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 16px 20px;
+  background: linear-gradient(180deg, var(--surface), var(--bg-2));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card[data-state='printing'] {
+  --accent: var(--printing);
+}
+.card[data-state='paused'] {
+  --accent: var(--paused);
+}
+.card[data-state='error'] {
+  --accent: var(--error);
+}
+.card[data-state='offline'] {
+  --accent: var(--offline);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+}
+
+.card[data-state='offline'] {
+  opacity: 0.72;
+}
+.card[data-state='offline']::before {
+  box-shadow: none;
+}
+
+.card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.card__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.12rem;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.card__job {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 35%, var(--line));
+}
+
+.badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.card[data-state='printing'] .badge__dot {
+  animation: blink 1.6s ease-in-out infinite;
+}
+
+/* ---------- camera placeholder (Step 2 drops a stream in here) ---------- */
+.cam {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 120% at 50% 0%, var(--surface-2), var(--bg) 80%);
+  border: 1px solid var(--line-soft);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.cam__placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+}
+
+.cam__note {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.cam[data-active='true']::after {
+  /* faint sweep suggesting a live feed / moving print head */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 40%, color-mix(in oklab, var(--printing) 10%, transparent) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: sweep 3.4s linear infinite;
+}
+
+/* ---------- progress (signature) ---------- */
+.prog {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bar {
+  position: relative;
+  flex: 1;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.bar__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--accent) 78%, #000 5%);
+  transition: width 0.6s ease;
+}
+
+.bar__fill::after {
+  /* layer hatch within the filled region */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.12) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+.bar__edge {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--heat);
+  border-radius: 2px;
+  box-shadow: 0 0 9px 1px var(--heat);
+}
+
+.card[data-state='printing'] .bar__edge {
+  animation: blink 1.6s ease-in-out infinite;
+}
+
+.prog__pct {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 40px;
+  text-align: right;
+}
+
+/* ---------- telemetry ---------- */
+.telemetry {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  margin: 0;
+  background: var(--line-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.tel {
+  background: var(--bg-2);
+  padding: 9px 10px;
+  text-align: center;
+}
+
+.tel dt {
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tel dd {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ---------- controls ---------- */
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.card__error {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--error);
+}
+
+.btn {
+  flex: 1;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #283039;
+  border-color: #3a434f;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn--danger {
+  color: var(--error);
+  border-color: color-mix(in oklab, var(--error) 30%, var(--line));
+}
+.btn--danger:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--error) 16%, var(--surface-2));
+  border-color: var(--error);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.confirm {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirm__q {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.confirm .btn {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+}
+
+/* ---------- empty + footer ---------- */
+.empty {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 48px 24px;
+  text-align: center;
+}
+.empty__title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  margin: 0 0 6px;
+}
+.empty__body {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.foot {
+  margin-top: 40px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+
+/* ---------- focus + motion ---------- */
+:focus-visible {
+  outline: 2px solid var(--heat);
+  outline-offset: 2px;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    align-items: flex-start;
+  }
+  .summary {
+    gap: 16px;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

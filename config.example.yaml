@@ -1,0 +1,31 @@
+# Copy to config.yaml and fill in real values. config.yaml is gitignored.
+# Secrets go in .env and are referenced here as ${ENV_VAR}.
+printers:
+  # --- Demo printer: simulated, needs NO hardware ---
+  - id: demo1
+    name: "Demo Printer"
+    type: fake
+
+  # --- Elegoo Neptune 4 Max (Moonraker) ---
+  # - id: neptune4
+  #   name: "Neptune 4 Max"
+  #   type: moonraker
+  #   host: 192.168.1.50
+  #   port: 80                     # stock Elegoo proxies Moonraker on :80; vanilla Klipper uses :7125
+  #   camera_stream: neptune4      # used from Step 2 (go2rtc)
+
+  # --- Bambu Lab P2S (MQTT, LAN mode) — later step ---
+  # - id: p2s
+  #   name: "Bambu P2S"
+  #   type: bambu
+  #   host: 192.168.1.60
+  #   serial: "${BAMBU_P2S_SERIAL}"
+  #   access_code: "${BAMBU_P2S_ACCESS_CODE}"
+  #   camera_stream: bambu_p2s
+
+  # --- Elegoo Centauri Carbon x2 (SDCP) — later step ---
+  # - id: centauri1
+  #   name: "Centauri Carbon #1"
+  #   type: sdcp
+  #   host: 192.168.1.71
+  #   camera_stream: centauri_1

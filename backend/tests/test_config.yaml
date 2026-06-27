@@ -1,0 +1,6 @@
+printers:
+  - id: fake1
+    name: "Test Printer"
+    type: fake
+    duration: 30
+    tick: 0.05
